@@ -138,5 +138,14 @@ export function createTrackingRoutes(deps: TrackingRouteDeps): FastifyPluginAsyn
       const trip = await deps.tripContextService.updateStatus(trip_id, status);
       return reply.send({ trip_id: trip.trip_id, status: trip.status });
     });
+
+    // Fallbacks for general telemetry checks from mobile client
+    app.get('/tracking/', async (request, reply) => {
+      return reply.send({ status: 'ok', service: 'tracking-telemetry-service', message: 'Tracking telemetry API is active' });
+    });
+
+    app.get('/tracking', async (request, reply) => {
+      return reply.send({ status: 'ok', service: 'tracking-telemetry-service', message: 'Tracking telemetry API is active' });
+    });
   };
 }

@@ -10,6 +10,7 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().default('velo-identity'),
   JWT_AUDIENCE: z.string().default('velo-platform'),
   MAX_GPS_JUMP_METERS: z.coerce.number().default(500),
+  PUBLIC_KEY_URL: z.string().url().default('http://identity-driver:8000/api/v1/auth/public-key'),
 });
 
 export type Env = z.infer<typeof envSchema>;

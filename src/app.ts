@@ -22,6 +22,27 @@ import { createHealthRoutes } from './application/routes/health.routes.js';
 import { createTrackingRoutes } from './application/routes/tracking.routes.js';
 import { registerDriverStream, registerPassengerStream } from './application/websockets/tracking.streams.js';
 
+async function fetchPublicKeyWithRetry(url: string, log: any): Promise<string> {
+  const maxRetries = 30;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json() as { public_key: string };
+        if (data.public_key) {
+          log.info('Successfully fetched public key from identity service');
+          return data.public_key;
+        }
+      }
+    } catch (err) {
+      // ignore and retry
+    }
+    log.info(`Waiting for identity service to be ready... (${i + 1}/${maxRetries})`);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  throw new Error('Failed to fetch public key after max retries');
+}
+
 export async function buildApp(env: Env) {
   const app = Fastify({
     logger: {
@@ -30,11 +51,15 @@ export async function buildApp(env: Env) {
   });
 
   await app.register(cors, { origin: true });
+
+  const publicKey = await fetchPublicKeyWithRetry(env.PUBLIC_KEY_URL, app.log);
+
   await app.register(jwt, {
-    secret: env.JWT_SECRET,
+    secret: publicKey,
     verify: {
       allowedIss: env.JWT_ISSUER,
       allowedAud: env.JWT_AUDIENCE,
+      algorithms: ['RS256'],
     },
   });
   await app.register(websocket);
