@@ -6,6 +6,7 @@ import type { JwtPayload } from '../../domain/types/index.js';
 import type { PositionService, TripContextService } from '../../domain/services/tracking.services.js';
 import { getRedisSubscriber, RedisKeys } from '../../infrastructure/redis/redis.client.js';
 import { UnauthorizedError } from '../../shared/errors/app-error.js';
+import { normalizeRoles } from '../../infrastructure/auth/auth.helpers.js';
 
 function verifyWsToken(app: FastifyInstance, token?: string): JwtPayload {
   if (!token) throw new UnauthorizedError('Missing WebSocket token');
@@ -23,7 +24,7 @@ export function registerDriverStream(
 
     try {
       const payload = verifyWsToken(app, query.token);
-      if (!payload.roles.includes('driver')) {
+      if (!normalizeRoles(payload).includes('driver')) {
         socket.close(4403, 'Forbidden');
         return;
       }
@@ -76,7 +77,7 @@ export function registerPassengerStream(
 
     try {
       const payload = verifyWsToken(app, query.token);
-      if (!payload.roles.includes('passenger')) {
+      if (!normalizeRoles(payload).includes('passenger')) {
         socket.close(4403, 'Forbidden');
         return;
       }

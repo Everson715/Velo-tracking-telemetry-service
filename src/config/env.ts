@@ -8,7 +8,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().url(),
   JWT_SECRET: z.string().min(8),
   JWT_ISSUER: z.string().default('velo-identity'),
-  JWT_AUDIENCE: z.string().default('velo-platform'),
+  JWT_AUDIENCE: z.string().default('velo-ecosystem'),
   MAX_GPS_JUMP_METERS: z.coerce.number().default(500),
   PUBLIC_KEY_URL: z.string().url().default('http://identity-driver:8000/api/v1/auth/public-key'),
 });

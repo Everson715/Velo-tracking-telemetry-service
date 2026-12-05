@@ -10,8 +10,9 @@ const env: Env = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_SECRET: 'test-secret-key',
   JWT_ISSUER: 'velo-identity',
-  JWT_AUDIENCE: 'velo-platform',
+  JWT_AUDIENCE: 'velo-ecosystem',
   MAX_GPS_JUMP_METERS: 500,
+  PUBLIC_KEY_URL: 'http://identity-driver:8000/api/v1/auth/public-key',
 };
 
 describe('PositionService', () => {

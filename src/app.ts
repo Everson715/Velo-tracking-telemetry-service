@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
 import websocket from '@fastify/websocket';
+import { ZodError } from 'zod';
 import type { Env } from './config/env.js';
 import { AppError } from './shared/errors/app-error.js';
 import { getPool } from './infrastructure/database/pool.js';
@@ -55,7 +56,9 @@ export async function buildApp(env: Env) {
   const publicKey = await fetchPublicKeyWithRetry(env.PUBLIC_KEY_URL, app.log);
 
   await app.register(jwt, {
-    secret: publicKey,
+    secret: {
+      public: publicKey,
+    },
     verify: {
       allowedIss: env.JWT_ISSUER,
       allowedAud: env.JWT_AUDIENCE,
@@ -81,6 +84,27 @@ export async function buildApp(env: Env) {
       return reply.status(error.statusCode).send({
         error: error.message,
         code: error.code,
+      });
+    }
+
+    if (error instanceof ZodError) {
+      return reply.status(400).send({
+        error: 'Validation failed',
+        code: 'VALIDATION_ERROR',
+        details: error.issues,
+      });
+    }
+
+    const errCode = (error as { code?: string }).code ?? '';
+    const errStatus = (error as { statusCode?: number }).statusCode;
+    if (
+      errCode.startsWith('FST_JWT_') ||
+      errCode.startsWith('FAST_JWT_') ||
+      errStatus === 401
+    ) {
+      return reply.status(401).send({
+        error: 'Invalid or expired authentication token',
+        code: 'UNAUTHORIZED',
       });
     }
 
